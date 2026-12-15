@@ -5,6 +5,7 @@ import { getServerAccessToken, getServerHttpBase, useTheme } from "@/common";
 import { useSettings } from "@/settings/src/hooks/useSettings";
 
 import { PiX } from "../../../../lib/icons";
+import { openPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import {
   getInstagramEmbedSrc,
   getSpotifyEmbed,
@@ -71,7 +72,7 @@ export const ImageEmbed = ({ url, serverHost, onDismiss }: { url: string; server
             imageEmbedSizeCache.set(url, { width: img.naturalWidth, height: img.naturalHeight });
           }
         }}
-        onClick={() => window.open(url, "_blank")}
+        onClick={() => openPartyChatLink(url)}
       />
     </div>
   );

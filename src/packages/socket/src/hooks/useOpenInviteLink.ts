@@ -11,6 +11,7 @@ import {
 
 import { getElectronAPI } from "../../../../lib/electron";
 import { PiInfoFill } from "../../../../lib/icons";
+import { copyPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import { useServerJoinPolicy } from "./useServerJoinPolicy";
 
 /** "Copy invite link", offered only where the server has said anyone can join. */
@@ -37,7 +38,7 @@ export function useOpenInviteLink(host: string | undefined) {
     }
 
     try {
-      await navigator.clipboard.writeText(link.url);
+      if (!await copyPartyChatLink(link.url)) return;
       toast.success("Copied invite link");
     } catch {
       toast.error("Could not copy the link");

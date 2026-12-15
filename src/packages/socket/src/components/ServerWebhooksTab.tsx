@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { getServerAccessToken, getServerHttpBase, getUploadsFileUrl } from "@/common";
 
 import { PiCopyFill, PiPlus, PiTrashSimpleFill } from "../../../../lib/icons";
+import { copyPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import { uploadWebhookAvatar } from "../utils/uploadWebhookAvatar";
 
 type WebhookItem = {
@@ -240,7 +241,7 @@ function WebhookCard({
 
   const copyUrl = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(webhookUrl);
+      if (!await copyPartyChatLink(webhookUrl)) return;
       toast.success("Webhook URL copied");
     } catch {
       toast.error("Failed to copy");

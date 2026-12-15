@@ -10,6 +10,7 @@ import { getServerAccessToken, getServerHttpBase, useTheme } from "@/common";
 import { nameTagsFor } from "@/lib/nameTags";
 
 import { PiCheck, PiCopyFill } from "../../../../lib/icons";
+import { openPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import { useExternalEmojisAllowed } from "../utils/externalEmojiPolicy";
 import { type CustomEmojiEntry, MISSING_EMOJI_SRC, preprocessCustomEmojis, preprocessSmileys, remarkEmoji } from "../utils/remarkEmoji";
 import { createRemarkMention } from "../utils/remarkMention";
@@ -96,7 +97,7 @@ const RemoteMarkdownImage = memo(({
               setSize(next);
             }
           }}
-          onClick={() => window.open(src, "_blank")}
+          onClick={() => openPartyChatLink(src)}
         />
       </div>
     </MessageContextMenu>

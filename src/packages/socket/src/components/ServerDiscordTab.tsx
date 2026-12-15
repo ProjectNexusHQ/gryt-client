@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { getServerAccessToken, getServerHttpBase } from "@/common";
 
 import { DiscordLogo } from "../../../../lib/icons";
+import { copyPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import { type Member,useChannelMatches, usePeople, usePreview } from "./discordBridgeApi";
 import { ChannelMatches, DiscordPeople, MembersToDiscord, SyncKinds } from "./DiscordBridgeSections";
 
@@ -149,7 +150,7 @@ export function ServerDiscordTab({ host, members = [] }: { host: string; members
 
   const copyInvite = async (url: string) => {
     try {
-      await navigator.clipboard.writeText(url);
+      if (!await copyPartyChatLink(url)) return;
       toast.success("Invite link copied");
     } catch {
       toast.error("Couldn't copy it. Use Open invite link instead.");

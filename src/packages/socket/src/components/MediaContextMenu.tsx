@@ -1,7 +1,9 @@
 import { ContextMenu } from "@gryt/ui";
 import React, { type ReactNode, useCallback, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 
 import { PiArrowBendUpLeftFill, PiArrowSquareOutFill, PiChatsTeardropFill, PiCloudArrowDownFill, PiCopyFill, PiFlagFill, PiImageFill, PiPencilSimpleFill, PiPushPinFill, PiPushPinSlashFill, PiSmileyWinkFill, PiTrashSimpleFill } from "../../../../lib/icons";
+import { copyPartyChatLink, openPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import { saveOpenedFile, triggerDownload } from "../utils/downloadFile";
 import { copyImageToClipboard } from "../utils/mediaClipboard";
 import { getFrequentReactions } from "../utils/recentReactions";
@@ -95,14 +97,16 @@ function MediaItems({ media }: { media: MediaProps }) {
       </ContextMenu.Item>
       {src !== null && (
         <>
-          <ContextMenu.Item onClick={() => copyToClipboard(src)}>
+          <ContextMenu.Item onClick={() => {
+            void copyPartyChatLink(src).catch(() => toast.error("Could not copy the link"));
+          }}>
             <div className="flex items-center gap-1">
               <PiCopyFill size={14} />
               Copy Link
             </div>
           </ContextMenu.Item>
           <ContextMenu.Separator />
-          <ContextMenu.Item onClick={() => window.open(src, "_blank", "noopener,noreferrer")}>
+          <ContextMenu.Item onClick={() => openPartyChatLink(src)}>
             <div className="flex items-center gap-1">
               <PiArrowSquareOutFill size={14} />
               Open in Browser

@@ -14,6 +14,7 @@ import {
 import { useEmbeddedServer } from "@/settings/src/hooks/useEmbeddedServer";
 
 import { PiCopyFill, PiInfoFill, PiPlus } from "../../../../lib/icons";
+import { copyPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
 import { useOpenInviteLink } from "../hooks/useOpenInviteLink";
 import { useServerJoinPolicy } from "../hooks/useServerJoinPolicy";
 import { useSocketEvent } from "../hooks/useSocketEvent";
@@ -224,7 +225,7 @@ export function ServerInvitesTab({
 
     try {
       const url = inviteLink(shareable.host, code);
-      await navigator.clipboard.writeText(url);
+      if (!await copyPartyChatLink(url)) return;
       toast.success(
         shareable.host === host
           ? "Copied invite link"

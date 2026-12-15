@@ -1,6 +1,9 @@
+/* eslint-disable @typescript-eslint/ban-types -- Embed messages are external input and are validated before use. */
 import { useEffect, useState } from "react";
 
-export const nexusPartyChat = new URLSearchParams(location.search).get("embed") === "nexus-os";
+import { handleNexusPartyChatLink, nexusPartyChat, nexusPartyChatNativeHost, setNexusPartyChatLinkHost } from "./nexusPartyChatLinks";
+
+export { nexusPartyChat };
 
 const paletteTokens = ["base", "surface", "raised", "border", "ink", "muted", "accent", "accentInk"] as const;
 
@@ -8,7 +11,7 @@ export function useNexusPartyChatAppearance() {
   const [appearance, setAppearance] = useState<"light" | "dark">("dark");
   useEffect(() => {
     if (!nexusPartyChat) return;
-    const native = (window as Window & { ReactNativeWebView?: { postMessage: (text: string) => void } }).ReactNativeWebView;
+    const native = nexusPartyChatNativeHost();
     const ready = () => {
       if (parent !== window) parent.postMessage("nexus-os:party-chat:ready", "*");
       native?.postMessage("nexus-os:party-chat:ready");
@@ -24,6 +27,7 @@ export function useNexusPartyChatAppearance() {
           message.type !== "nexus-os:party-chat:theme" || !("mode" in message) ||
           (message.mode !== "dark" && message.mode !== "light") || !("colors" in message) ||
           !message.colors || typeof message.colors !== "object") return;
+      setNexusPartyChatLinkHost("linkActions" in message && message.linkActions === true ? event.origin : undefined);
       const colors = message.colors as Record<string, unknown>;
       const root = document.documentElement;
       for (const token of paletteTokens) {
@@ -35,8 +39,15 @@ export function useNexusPartyChatAppearance() {
       setAppearance(message.mode);
     };
     window.addEventListener("message", onMessage);
+    window.addEventListener("click", handleNexusPartyChatLink);
+    window.addEventListener("auxclick", handleNexusPartyChatLink);
     ready();
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("click", handleNexusPartyChatLink);
+      window.removeEventListener("auxclick", handleNexusPartyChatLink);
+      setNexusPartyChatLinkHost(undefined);
+    };
   }, []);
   return appearance;
 }
