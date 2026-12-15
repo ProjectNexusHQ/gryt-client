@@ -1,7 +1,7 @@
 {
   "name": "gryt-chat",
   "private": true,
-  "version": "1.16.7",
+  "version": "1.16.8",
   "description": "Gryt Chat — real-time voice chat desktop client",
   "author": {
     "name": "Gryt Chat",
@@ -252,10 +252,10 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@gryt/core": "0.35.7",
-    "@gryt/crypto": "0.17.2",
+    "@gryt/core": "0.36.2",
+    "@gryt/crypto": "0.18.1",
     "@gryt/owl": "^0.8.1",
-    "@gryt/ui": "^0.54.0",
+    "@gryt/ui": "^0.55.1",
     "@gryt/voice": "0.12.0",
     "@mediapipe/tasks-vision": "^1.0.1",
     "@noble/curves": "^2.3.0",
@@ -315,6 +315,6 @@
     "dmg-license": "1.0.11"
   },
   "resolutions": {
-    "@gryt/core/@gryt/crypto": "0.17.2"
+    "@gryt/core/@gryt/crypto": "0.18.1"
   }
 }
