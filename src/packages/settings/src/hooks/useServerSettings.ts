@@ -21,6 +21,7 @@ import {
 
 interface ServerSettings {
   servers: Servers;
+  serversReady: boolean;
   setServers: (newServers: Servers) => void;
   currentlyViewingServer: Server | null;
   setCurrentlyViewingServer: (host: string | null) => void;
@@ -41,6 +42,7 @@ function useServerSettingsHook(): ServerSettings {
   const userId = useUserId();
   const userIdRef = useRef(userId);
   const [servers, setServersRaw] = useState<Servers>({});
+  const [loadedUserId, setLoadedUserId] = useState<typeof userId>();
   const [currentlyViewingServer, setCurrentlyViewingServer] = useState<Server | null>(null);
   const [lastSelectedChannels, setLastSelectedChannelsRaw] = useState<Record<string, string>>({});
   const [serverOrder, setServerOrderRaw] = useState<string[]>([]);
@@ -66,6 +68,7 @@ function useServerSettingsHook(): ServerSettings {
       setServersRaw(loaded);
       setLastSelectedChannelsRaw(getUserValue<Record<string, string>>("lastSelectedChannels", {}));
       setServerOrderRaw(getUserValue<string[]>("serverOrder", []));
+      setLoadedUserId(userId);
     })();
 
     return () => { cancelled = true; };
@@ -179,6 +182,7 @@ function useServerSettingsHook(): ServerSettings {
 
   return {
     servers,
+    serversReady: Boolean(userId && userId === loadedUserId),
     setServers: updateServers,
     currentlyViewingServer,
     setCurrentlyViewingServer: updateCurrentlyViewingServer,
@@ -197,6 +201,7 @@ function useServerSettingsHook(): ServerSettings {
 
 const init: ServerSettings = {
   servers: {},
+  serversReady: false,
   setServers: () => {},
   currentlyViewingServer: null,
   setCurrentlyViewingServer: () => {},

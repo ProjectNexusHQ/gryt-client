@@ -1,5 +1,5 @@
 import { useSFU } from "@gryt/voice";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useGlobalHotkeys } from "@/audio";
 import {
@@ -40,6 +40,7 @@ import { LeaveServer } from "./components/leaveServer";
 import { LinkDeviceDialog } from "./components/linkDevice";
 import { MainApp } from "./components/mainApp";
 import { MainIdentity } from "./components/MainIdentity";
+import { NexusPartyChatSignInDialog } from "./components/nexusPartyChatSignIn";
 import { MicrophoneDebugOverlay } from "./components/microphoneDebugOverlay";
 import { ReportDialog } from "./components/reportDialog";
 import { SaveWordsDialog } from "./components/saveWordsDialog";
@@ -53,6 +54,7 @@ import { offerSharedLook } from "./lib/sharedLook";
 import { getGrytConfig } from "./config";
 import { nexusPartyChat } from "./lib/nexusPartyChat";
 import { useCloudServerSync } from "./lib/useCloudServerSync";
+import { useServerSettings } from "./packages/settings/src/hooks/useServerSettings";
 import { cloudWait } from "./packages/settings/src/cloudWait";
 import { markCloudWelcome } from "./packages/socket/src/lib/cloudWelcomeFlag";
 
@@ -62,7 +64,9 @@ export function App() {
   // Waits for Keycloak to settle before mounting: mounting first would let a
   // signed-in person's saved servers reconnect as a guest (GRYT-170).
   const ready = isSignedIn !== undefined;
-  const { showAddServer, setShowAddServer, hasServer, switchToServer } =
+  const { servers, serversReady } = useServerSettings();
+  const savedHosts = useMemo(() => new Set(Object.keys(servers)), [servers]);
+  const { showAddServer, setShowAddServer, switchToServer } =
     useServerManagement();
   const { showDebugOverlay, showVideoDebugOverlay, openSettings } = useSettings();
   const { join } = useServerJoin();
@@ -86,9 +90,7 @@ export function App() {
 
   // Capture invite links early (even before sign-in), then clean the URL.
   useEffect(() => {
-    const invite = capturePendingInviteFromUrl({ defaultLegacyHost: "app.gryt.chat" });
-    const teamServer = nexusPartyChat ? normalizeHost(getGrytConfig().GRYT_NOS_SERVER) : "";
-    if (!invite && !readPendingInvite() && teamServer) writePendingInvite(teamServer);
+    capturePendingInviteFromUrl({ defaultLegacyHost: "app.gryt.chat" });
   }, []);
 
   // A shared card or owl (gryt://card, gryt://owl) opens the settings page that shows it before it's used.
@@ -100,10 +102,10 @@ export function App() {
   }, [openSettings]);
 
   // Read through a ref, since the deep-link listener is registered once.
-  const openKnown = useRef({ hasServer, switchToServer });
+  const openKnown = useRef({ savedHosts, switchToServer });
   useEffect(() => {
-    openKnown.current = { hasServer, switchToServer };
-  }, [hasServer, switchToServer]);
+    openKnown.current = { savedHosts, switchToServer };
+  }, [savedHosts, switchToServer]);
 
   // Listen for invite deep links from the Electron main process (gryt://invite?...).
   useEffect(() => {
@@ -111,7 +113,7 @@ export function App() {
       if (welcome) markCloudWelcome(host);
       if (cloudWait.take(host)) return;
       // A server this device already has opens, rather than offering to join it again.
-      if (openKnown.current.hasServer(normalizeHost(host))) return openKnown.current.switchToServer(normalizeHost(host));
+      if (openKnown.current.savedHosts.has(normalizeHost(host))) return openKnown.current.switchToServer(normalizeHost(host));
       const pending = writePendingInvite(host, code);
       if (pending) setPendingInvite(pending);
     });
@@ -120,17 +122,23 @@ export function App() {
   // Once in the app, show the invite acceptance modal instead of silently adding.
   // Signing in from it comes back here too, since the invite waits in session storage.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !serversReady) return;
     const pending = readPendingInvite();
-    if (!pending) return;
+    if (!pending) {
+      const teamServer = nexusPartyChat ? normalizeHost(getGrytConfig().GRYT_NOS_SERVER) : "";
+      if (teamServer && !openKnown.current.savedHosts.has(teamServer)) {
+        setPendingInvite(writePendingInvite(teamServer));
+      }
+      return;
+    }
     const host = normalizeHost(pending.host);
-    if (openKnown.current.hasServer(host)) {
+    if (openKnown.current.savedHosts.has(host)) {
       clearPendingInvite();
       openKnown.current.switchToServer(host);
       return;
     }
     setPendingInvite(pending);
-  }, [ready]);
+  }, [ready, serversReady]);
 
   const forgetInvite = useCallback(() => {
     clearPendingInvite();
@@ -148,7 +156,11 @@ export function App() {
     [forgetInvite, join, pendingInvite],
   );
 
-  const alreadyMember = pendingInvite ? hasServer(normalizeHost(pendingInvite.host)) : false;
+  const alreadyMember = Boolean(pendingInvite && savedHosts.has(normalizeHost(pendingInvite.host)));
+
+  useEffect(() => {
+    if (alreadyMember) forgetInvite();
+  }, [alreadyMember, forgetInvite]);
 
   // A link with no code, signed in: try the join first, so an owner or an open server never sees the dialog.
   const [tryingHost, setTryingHost] = useState<string | null>(null);
@@ -187,6 +199,7 @@ export function App() {
           <Settings />
           {!nexusPartyChat && <Welcome />}
           <LinkDeviceDialog />
+          {nexusPartyChat && <NexusPartyChatSignInDialog />}
           <SaveWordsDialog />
           <SignInApproval />
           <FriendRequestDialog />
@@ -196,7 +209,7 @@ export function App() {
           <DeviceSwitchModal />
           <ServerSettingsModal />
           <InviteAcceptModal
-            invite={tryingHost ? null : pendingInvite}
+            invite={tryingHost || alreadyMember ? null : pendingInvite}
             alreadyMember={alreadyMember}
             isSignedIn={isSignedIn}
             signingIn={loginInProgress}

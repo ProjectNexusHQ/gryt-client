@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-types -- Embed messages are external input and are validated before use. */
 import { useEffect, useState } from "react";
 
+import { setNexusPartyChatAuthHost } from "./nexusPartyChatAuth";
 import { handleNexusPartyChatLink, nexusPartyChat, nexusPartyChatNativeHost, setNexusPartyChatLinkHost } from "./nexusPartyChatLinks";
 
 export { nexusPartyChat };
@@ -28,6 +29,7 @@ export function useNexusPartyChatAppearance() {
           (message.mode !== "dark" && message.mode !== "light") || !("colors" in message) ||
           !message.colors || typeof message.colors !== "object") return;
       setNexusPartyChatLinkHost("linkActions" in message && message.linkActions === true ? event.origin : undefined);
+      setNexusPartyChatAuthHost("authActions" in message && message.authActions === true ? event.origin : undefined);
       const colors = message.colors as Record<string, unknown>;
       const root = document.documentElement;
       for (const token of paletteTokens) {
@@ -47,6 +49,7 @@ export function useNexusPartyChatAppearance() {
       window.removeEventListener("click", handleNexusPartyChatLink);
       window.removeEventListener("auxclick", handleNexusPartyChatLink);
       setNexusPartyChatLinkHost(undefined);
+      setNexusPartyChatAuthHost(undefined);
     };
   }, []);
   return appearance;

@@ -2,6 +2,7 @@ import Keycloak from 'keycloak-js';
 
 import { getGrytConfig } from '../../../../config';
 import { isElectron } from '../../../../lib/electron';
+import { nexusPartyChatFrame } from '../../../../lib/nexusPartyChatLinks';
 import { retryDelayMs, type SignInAttempt } from '../../../../lib/signInRetry';
 import { consumePreLoginUrl } from '../utils/preLoginUrl';
 import {
@@ -244,13 +245,20 @@ async function initKeycloakForElectron(): Promise<KeycloakInitResult> {
       }
 
       console.log("[Auth:KC] Calling keycloak.init() with tokens…");
-      await keycloak.init({
-        token: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-        idToken: tokens.id_token,
-        pkceMethod: 'S256',
-        checkLoginIframe: false,
-      });
+      if (nexusPartyChatFrame) {
+        // The device grant refreshed through NOS. A browser-adapter refresh from
+        // the private iframe origin is rejected by Gryt's account service.
+        await keycloak.init({ pkceMethod: 'S256', checkLoginIframe: false });
+        applyTokens(keycloak, tokens);
+      } else {
+        await keycloak.init({
+          token: tokens.access_token,
+          refreshToken: tokens.refresh_token,
+          idToken: tokens.id_token,
+          pkceMethod: 'S256',
+          checkLoginIframe: false,
+        });
+      }
       console.log("[Auth:KC] keycloak.init() done — authenticated:", keycloak.authenticated,
         "tokenParsed.exp:", keycloak.tokenParsed?.exp,
         "now:", Math.floor(Date.now() / 1000));
@@ -302,7 +310,7 @@ async function initKeycloakForBrowser(silentOnly = false): Promise<KeycloakInitR
       pkceMethod: 'S256',
       checkLoginIframe: false,
       silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
-      ...(silentOnly ? { silentCheckSsoFallback: false } : {}),
+      ...(silentOnly || nexusPartyChatFrame ? { silentCheckSsoFallback: false } : {}),
     }),
     new Promise<boolean>((_, reject) =>
       setTimeout(() => reject(new Error('SSO check timed out')), SSO_TIMEOUT_MS),

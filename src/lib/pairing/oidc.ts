@@ -20,7 +20,7 @@ async function postForm(fetch: PairingFetch, url: string, form: Record<string, s
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 const seconds = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined);
 
-export function createPairingOidc(fetch: PairingFetch): PairingOidc {
+export function createPairingOidc(fetch: PairingFetch) {
   return {
     async deviceAuthorization(req) {
       const { status, json } = await postForm(fetch, endpoint(req.issuer, "auth/device"), {
@@ -35,7 +35,14 @@ export function createPairingOidc(fetch: PairingFetch): PairingOidc {
       if (status !== 200 || !deviceCode || !userCode) {
         throw new Error(`Keycloak refused the device authorization: ${status} ${text(json.error) || "no code"}`);
       }
-      return { deviceCode, userCode, expiresIn: seconds(json.expires_in) ?? 300, interval: seconds(json.interval) };
+      return {
+        deviceCode,
+        userCode,
+        expiresIn: seconds(json.expires_in) ?? 300,
+        interval: seconds(json.interval),
+        verificationUri: text(json.verification_uri),
+        verificationUriComplete: text(json.verification_uri_complete),
+      };
     },
 
     async deviceToken(req): Promise<DeviceTokenPoll> {
@@ -77,5 +84,5 @@ export function createPairingOidc(fetch: PairingFetch): PairingOidc {
           return status >= 500 ? { status: "pending" } : { status: "denied" };
       }
     },
-  };
+  } satisfies PairingOidc;
 }

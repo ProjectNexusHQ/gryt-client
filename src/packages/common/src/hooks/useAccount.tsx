@@ -5,6 +5,8 @@ import { clearClaimDecisions, expectAccountMemberIds, signOut } from "@/common";
 import { clearUserCache } from "@/settings/src/hooks/userStorage";
 
 import { getElectronAPI, isElectron } from "../../../../lib/electron";
+import { nexusPartyChatFrame } from "../../../../lib/nexusPartyChatLinks";
+import { type NexusPartyChatSignIn, signInInsideNexus } from "../../../../lib/nexusPartyChatSignIn";
 import { accountsCameBack, subscribeLaunchTrouble } from "../../../../lib/serviceStatus";
 import { startSignInRetry } from "../../../../lib/signInRetry";
 import {
@@ -53,6 +55,8 @@ function clearStaleIdentityChoice(): void {
 function useAccountHook(): Account {
   const [isSignedIn, setIsSignedIn] = useState<boolean | undefined>(undefined);
   const [loginInProgress, setLoginInProgress] = useState(false);
+  const [embeddedSignIn, setEmbeddedSignIn] = useState<NexusPartyChatSignIn | null>(null);
+  const embeddedAttempt = useRef<AbortController | null>(null);
   const [registrationAllowed, setRegistrationAllowed] = useState(false);
   /* Set once the retry has its answer or somebody signs out, so it never starts twice. */
   const retryDone = useRef(false);
@@ -159,6 +163,9 @@ function useAccountHook(): Account {
   }, [isSignedIn, loginInProgress]);
 
   function cancelLogin() {
+    embeddedAttempt.current?.abort();
+    embeddedAttempt.current = null;
+    setEmbeddedSignIn(null);
     cancelPendingLogin();
     setLoginInProgress(false);
   }
@@ -167,6 +174,35 @@ function useAccountHook(): Account {
   const login = () => signIn(false);
 
   async function signIn(anotherAccount: boolean) {
+    if (nexusPartyChatFrame) {
+      if (embeddedAttempt.current) return;
+      const attempt = new AbortController();
+      embeddedAttempt.current = attempt;
+      setLoginInProgress(true);
+      setEmbeddedSignIn({ phase: "waiting" });
+      try {
+        await expectAccountMemberIds();
+        const tokens = await signInInsideNexus(attempt.signal, setEmbeddedSignIn);
+        attempt.signal.throwIfAborted();
+        retryDone.current = true;
+        await adoptTokens(tokens);
+        setIsSignedIn(true);
+        setEmbeddedSignIn(null);
+      } catch (error) {
+        if (!attempt.signal.aborted) {
+          const message = error instanceof Error && !error.message.startsWith("Keycloak")
+            ? error.message
+            : "Gryt could not start sign-in. Try again.";
+          setEmbeddedSignIn({ phase: "error", message });
+        }
+      } finally {
+        if (embeddedAttempt.current === attempt) {
+          embeddedAttempt.current = null;
+          setLoginInProgress(false);
+        }
+      }
+      return;
+    }
     setLoginInProgress(true);
     // Before the redirect: as an account each server may give this device a new member id, once.
     await expectAccountMemberIds();
@@ -184,6 +220,7 @@ function useAccountHook(): Account {
   }
 
   async function register() {
+    if (nexusPartyChatFrame) return signIn(false);
     setLoginInProgress(true);
     await expectAccountMemberIds();
     try {
@@ -219,7 +256,7 @@ function useAccountHook(): Account {
 
   /** Sign out, then the login form even though the browser is still signed in to Keycloak. */
   async function loginAnotherAccount() {
-    if (isElectron()) {
+    if (isElectron() || nexusPartyChatFrame) {
       await logout();
       await signIn(true);
       return;
@@ -243,6 +280,7 @@ function useAccountHook(): Account {
   return {
     isSignedIn,
     loginInProgress,
+    embeddedSignIn,
     registrationAllowed,
     email: isSignedIn ? signedInEmail() : undefined,
     login,

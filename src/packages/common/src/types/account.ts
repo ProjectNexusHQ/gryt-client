@@ -1,3 +1,5 @@
+import type { NexusPartyChatSignIn } from '../../../../lib/nexusPartyChatSignIn';
+
 export type LoginData = {
   email: string;
   password: string;
@@ -12,6 +14,7 @@ export type RegisterData = {
 export interface Account {
   isSignedIn?: boolean;
   loginInProgress: boolean;
+  embeddedSignIn?: NexusPartyChatSignIn | null;
   registrationAllowed: boolean;
   register: () => Promise<void>;
   /** Whoever is signed in, from the token, for "signed in as". */

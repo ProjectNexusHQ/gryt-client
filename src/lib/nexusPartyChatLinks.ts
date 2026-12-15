@@ -1,4 +1,5 @@
 export const nexusPartyChat = new URLSearchParams(location.search).get("embed") === "nexus-os";
+export const nexusPartyChatFrame = nexusPartyChat && parent !== window;
 
 type NativeHost = { postMessage: (text: string) => void };
 type LinkAction = "open" | "copy";

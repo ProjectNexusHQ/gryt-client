@@ -2,6 +2,7 @@ import { base64Url } from "@gryt/crypto";
 
 import { getGrytConfig } from "../../../../config";
 import { getElectronAPI } from "../../../../lib/electron";
+import { fetchGrytAuth } from "../../../../lib/nexusPartyChatAuth";
 import { SessionExpiredError } from "./session-expired";
 
 const STORAGE_KEY = "gryt_electron_tokens";
@@ -31,7 +32,7 @@ function base64UrlEncode(buffer: ArrayBuffer): string {
   return base64Url(new Uint8Array(buffer));
 }
 
-async function generatePKCE(): Promise<{
+export async function generatePKCE(): Promise<{
   codeVerifier: string;
   codeChallenge: string;
 }> {
@@ -146,7 +147,7 @@ function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(input, { ...init, signal: controller.signal }).finally(() =>
+  return fetchGrytAuth(input, { ...init, signal: controller.signal }).finally(() =>
     clearTimeout(timer),
   );
 }
