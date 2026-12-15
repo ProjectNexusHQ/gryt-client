@@ -42,6 +42,7 @@ import { WhatsNew } from "./components/whatsNew";
 import { installAiToolkit } from "./devtools/aiToolkit";
 import { drawsWindowChrome, isElectron, setNativeZoom } from "./lib/electron";
 import { initGlobalStorage } from "./lib/globalStorage";
+import { nexusPartyChat, useNexusPartyChatAppearance } from "./lib/nexusPartyChat";
 import { syncGoogleFonts } from "./lib/googleFonts";
 import { captureLogs } from "./lib/reports/logs";
 import { pushTitlebarOverlay } from "./lib/titlebarOverlay";
@@ -49,8 +50,9 @@ import { thisDeviceCertificateName } from "./packages/socket/src/mls/deviceName"
 
 // eslint-disable-next-line react-refresh/only-export-components
 function ThemedApp() {
+  const partyAppearance = useNexusPartyChatAppearance();
   const {
-    resolvedAppearance,
+    resolvedAppearance: grytAppearance,
     accentColor,
     uiScale,
     chatFontSize,
@@ -60,7 +62,8 @@ function ThemedApp() {
      titlebar strip and the plugin API follow it without knowing. */
   const { draft: draftTheme } = useThemeEditor();
   const { googleFontsEnabled } = useSettings();
-  const shownTheme = draftTheme ?? activeTheme;
+  const resolvedAppearance = nexusPartyChat ? partyAppearance : grytAppearance;
+  const shownTheme = nexusPartyChat ? null : draftTheme ?? activeTheme;
 
   /* style.css hangs its light and dark blocks off these classes, and the root is
      where they have to go: overlays portal to document.body. */
@@ -165,14 +168,18 @@ function ThemedApp() {
   /* Radix's <Theme> defined the tokens @gryt/ui's stylesheet now carries, so what
      is left here is the layout. */
     <div className="gryt-app flex min-h-0 flex-1 flex-col">
-      <Titlebar />
-      <ServiceStatusBanner />
-      <BrowserBanner />
+      {!nexusPartyChat && <>
+        <Titlebar />
+        <ServiceStatusBanner />
+        <BrowserBanner />
+      </>}
       <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
         <App />
       </div>
-      <UpdateAnnouncement />
-      <WhatsNew />
+      {!nexusPartyChat && <>
+        <UpdateAnnouncement />
+        <WhatsNew />
+      </>}
       {/* Mounted once rather than per server view, because the two places a
           server menu is drawn — the sidebar and the mobile view — would
           otherwise each need the state and the dialog (GRYT-942). */}
@@ -213,12 +220,16 @@ void backfillGuestHistory()
 
 /* Folds out of a release: `import.meta.env.DEV` is a literal false there, so
    the import and everything it pulls in go with it (GRYT-1115). */
-if (import.meta.env.DEV) installAiToolkit();
+if (import.meta.env.DEV && !nexusPartyChat) installAiToolkit();
 
 initGlobalStorage().then(() => {
   // After the file store is loaded, or the desktop app would restore the old list over it.
   const cleared = clearWithdrawnBlocksOnce();
   if (cleared) console.log(`[ServerAuth] Cleared ${cleared} proof_withdrawn block(s) left by GRYT-1497`);
+  if (nexusPartyChat) {
+    document.documentElement.dataset.nosPartyChat = "";
+    document.title = "Party Chat | Nexus OS";
+  }
   const rootEl = document.getElementById("root");
   if (!rootEl) throw new Error("index.html has no #root");
   ReactDOM.createRoot(rootEl).render(

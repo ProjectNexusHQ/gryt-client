@@ -840,7 +840,7 @@ function EntryCard({
   );
 }
 
-/** What an empty Gryt shows: the dialog's join and create on the page itself. */
+/** What an empty client shows: the dialog's join flow on the page itself. */
 export function Welcome() {
   const { servers, setShowAddServer } = useServerManagement();
   const { isAvailable: canHost } = useEmbeddedServer();
@@ -858,6 +858,7 @@ export function Welcome() {
     pendingStart = start;
     setShowAddServer(true);
   };
+  const embedded = document.documentElement.hasAttribute("data-nos-party-chat");
   const showOfficial = !!officialServer && !servers[officialServer.host] && !officialServerHidden;
 
   return (
@@ -865,11 +866,11 @@ export function Welcome() {
       <div className="relative flex w-full flex-col gap-7" style={{ maxWidth: "40rem" }}>
         {/* Re-measured only when typing flips; per keystroke it restarted the glide. */}
         <motion.div layout="position" layoutDependency={typing} transition={glide} className="flex flex-col items-center gap-3 pb-2 text-center">
-          <LogoIcon size={72} />
-          <h1 className="m-0 text-3xl font-bold">Welcome to Gryt</h1>
-          <p className="m-0 text-base" style={{ color: "var(--gryt-neutral-11)", maxWidth: "28rem" }}>
+          {!embedded && <LogoIcon size={72} />}
+          <h1 className="m-0 text-3xl font-bold">{embedded ? "Join a party" : "Welcome to Gryt"}</h1>
+          {!embedded && <p className="m-0 text-base" style={{ color: "var(--gryt-neutral-11)", maxWidth: "28rem" }}>
             Glad you&rsquo;re here. Got an invite from a friend? Paste it below. Or start a server of your own.
-          </p>
+          </p>}
         </motion.div>
 
         <motion.form
@@ -905,7 +906,7 @@ export function Welcome() {
         </motion.form>
 
         <AnimatePresence mode="popLayout" initial={false}>
-          {!typing && (
+          {!embedded && !typing && (
             <motion.div
               key="start-your-own"
               className="flex flex-col gap-7"

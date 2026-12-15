@@ -8,6 +8,7 @@ export type GrytRuntimeConfig = {
   GRYT_AUTH_API?: string;
   GRYT_AUTH_CALLBACK_URL?: string;
   GRYT_REPORTS_URL?: string;
+  GRYT_NOS_SERVER?: string;
 };
 
 const CUSTOM_AUTH_KEY = 'gryt_custom_auth';
@@ -160,6 +161,7 @@ export function getGrytConfig(): Required<GrytRuntimeConfig> {
     GRYT_AUTH_API: authApi,
     GRYT_AUTH_CALLBACK_URL: authCallbackUrl,
     GRYT_REPORTS_URL: reportsUrl,
+    GRYT_NOS_SERVER: configValue(win?.GRYT_NOS_SERVER, import.meta.env.VITE_GRYT_NOS_SERVER, ''),
   };
 }
 

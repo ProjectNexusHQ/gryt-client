@@ -2758,3 +2758,38 @@ img.discord-import-letter { object-fit: cover; }
 [data-gryt="channel-row"][data-tint] > div:first-child {
   color: var(--channel-color);
 }
+
+/* NOS supplies the active profile colors while preserving the Gryt focus and status roles. */
+:root[data-nos-party-chat] {
+  --nos-base: var(--nos-party-base, #0f1217);
+  --nos-surface: var(--nos-party-surface, #171c25);
+  --nos-raised: var(--nos-party-raised, #222a38);
+  --nos-border: var(--nos-party-border, #2d394b);
+  --nos-ink: var(--nos-party-ink, #e1e7ee);
+  --nos-muted: var(--nos-party-muted, #aab4c3);
+  --nos-accent: var(--nos-party-accent, #79a4ff);
+  --nos-accent-ink: var(--nos-party-accentInk, #111827);
+  --gryt-neutral-1: var(--nos-base);
+  --gryt-neutral-2: var(--nos-surface);
+  --gryt-neutral-3: var(--nos-raised);
+  --gryt-neutral-4: color-mix(in srgb, var(--nos-raised), var(--nos-ink) 5%);
+  --gryt-neutral-5: color-mix(in srgb, var(--nos-raised), var(--nos-ink) 9%);
+  --gryt-neutral-6: var(--nos-border);
+  --gryt-neutral-7: color-mix(in srgb, var(--nos-border), var(--nos-ink) 12%);
+  --gryt-neutral-8: color-mix(in srgb, var(--nos-border), var(--nos-ink) 20%);
+  --gryt-neutral-11: var(--nos-muted);
+  --gryt-neutral-12: var(--nos-ink);
+  --gryt-accent-3: color-mix(in srgb, var(--nos-surface), var(--nos-accent) 13%);
+  --gryt-accent-4: color-mix(in srgb, var(--nos-surface), var(--nos-accent) 20%);
+  --gryt-accent-8: color-mix(in srgb, var(--nos-surface), var(--nos-accent) 65%);
+  --gryt-accent-a3: color-mix(in srgb, var(--nos-accent) 13%, transparent);
+  --gryt-accent-a4: color-mix(in srgb, var(--nos-accent) 20%, transparent);
+  --gryt-accent-9: var(--nos-accent);
+  --gryt-accent-10: color-mix(in srgb, var(--nos-accent), var(--nos-ink) 10%);
+  --gryt-accent-11: color-mix(in srgb, var(--nos-accent), var(--nos-ink) 24%);
+  --gryt-accent-contrast: var(--nos-accent-ink);
+  --gryt-font-body: "Segoe UI", system-ui, sans-serif;
+  --gryt-font-display: var(--gryt-font-body);
+  --gryt-radius-md: 10px;
+  --gryt-radius-lg: 14px;
+}

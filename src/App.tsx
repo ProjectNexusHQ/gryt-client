@@ -50,6 +50,8 @@ import { VaultUpgradePrompt } from "./components/vaultUpgradePrompt";
 import { VideoDebugOverlay } from "./components/videoDebugOverlay";
 import { Welcome } from "./components/welcome";
 import { offerSharedLook } from "./lib/sharedLook";
+import { getGrytConfig } from "./config";
+import { nexusPartyChat } from "./lib/nexusPartyChat";
 import { useCloudServerSync } from "./lib/useCloudServerSync";
 import { cloudWait } from "./packages/settings/src/cloudWait";
 import { markCloudWelcome } from "./packages/socket/src/lib/cloudWelcomeFlag";
@@ -84,7 +86,9 @@ export function App() {
 
   // Capture invite links early (even before sign-in), then clean the URL.
   useEffect(() => {
-    capturePendingInviteFromUrl({ defaultLegacyHost: "app.gryt.chat" });
+    const invite = capturePendingInviteFromUrl({ defaultLegacyHost: "app.gryt.chat" });
+    const teamServer = nexusPartyChat ? normalizeHost(getGrytConfig().GRYT_NOS_SERVER) : "";
+    if (!invite && !readPendingInvite() && teamServer) writePendingInvite(teamServer);
   }, []);
 
   // A shared card or owl (gryt://card, gryt://owl) opens the settings page that shows it before it's used.
@@ -181,7 +185,7 @@ export function App() {
         <>
           <MainApp />
           <Settings />
-          <Welcome />
+          {!nexusPartyChat && <Welcome />}
           <LinkDeviceDialog />
           <SaveWordsDialog />
           <SignInApproval />
