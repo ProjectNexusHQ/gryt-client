@@ -2788,6 +2788,15 @@ img.discord-import-letter { object-fit: cover; }
   --gryt-accent-10: color-mix(in srgb, var(--nos-accent), var(--nos-ink) 10%);
   --gryt-accent-11: color-mix(in srgb, var(--nos-accent), var(--nos-ink) 24%);
   --gryt-accent-contrast: var(--nos-accent-ink);
+  --color-gryt-bg: var(--nos-base);
+  --color-gryt-surface: var(--nos-surface);
+  --color-gryt-surface-raised: var(--nos-raised);
+  --color-gryt-border: var(--nos-border);
+  --color-gryt-text: var(--nos-ink);
+  --color-gryt-muted: var(--nos-muted);
+  --color-gryt-accent: var(--nos-accent);
+  --color-gryt-accent-light: var(--gryt-accent-10);
+  --color-gryt-on-accent: var(--nos-accent-ink);
   --gryt-font-body: "Segoe UI", system-ui, sans-serif;
   --gryt-font-display: var(--gryt-font-body);
   --gryt-radius-md: 10px;
