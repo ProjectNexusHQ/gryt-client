@@ -254,8 +254,8 @@ const browserInit = block(
 );
 assert.match(
   browserInit,
-  /silentOnly \? \{ silentCheckSsoFallback: false \}/,
-  `${KC} silentOnly no longer stops keycloak-js falling back to a redirect`,
+  /\(\s*silentOnly\s*\|\|\s*nexusPartyChatFrame\s*\?\s*\{\s*silentCheckSsoFallback:\s*false\s*\}\s*:\s*\{\s*\}\s*\)/,
+  `${KC} silent retries and embedded Party Chat must both disable the fallback redirect`,
 );
 assert.match(
   browserInit,

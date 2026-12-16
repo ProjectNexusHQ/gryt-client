@@ -14,55 +14,18 @@ import {
   rmSync,
   writeFileSync,
 } from "fs";
-import { dirname, join, resolve, sep } from "path";
+import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
 import { describeVersion } from "./lib/describeVersion.ts";
+import { embeddedPackageDir } from "./lib/embedded-server-paths.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIR = join(__dirname, "..");
 
-/** A worktree's `.git` is a file whose gitdir points back through the
-    superproject, so everything before `/.git/` is its root. */
-function superprojectRoot() {
-  try {
-    const pointer = readFileSync(join(CLIENT_DIR, ".git"), "utf8").trim();
-    const named = /^gitdir:\s*(.+)$/.exec(pointer);
-    if (!named) return null;
-
-    /* A submodule in a normal clone writes this relative and a worktree writes it
-       absolute, so both are resolved against the checkout first. */
-    const gitDir = resolve(CLIENT_DIR, named[1]);
-
-    const marker = `${sep}.git${sep}`;
-    const index = gitDir.indexOf(marker);
-    return index === -1 ? null : gitDir.slice(0, index);
-  } catch {
-    // `.git` is a directory, or unreadable. Either way there is nothing to read.
-    return null;
-  }
-}
-
-/**
- * Beside the client in a normal checkout and nowhere near it in a worktree, where
- * this used to fail as `spawnSync /bin/sh ENOENT` and name a shell.
- */
-function packageDir(name: string) {
-  const sibling = join(CLIENT_DIR, "..", name);
-  if (existsSync(sibling)) return sibling;
-
-  const root = superprojectRoot();
-  if (root) {
-    const inSuperproject = join(root, "packages", name);
-    if (existsSync(inSuperproject)) return inSuperproject;
-  }
-
-  return sibling;
-}
-
-const SERVER_DIR = packageDir("server");
-const SFU_DIR = packageDir("sfu");
-const WORKER_DIR = packageDir("image-worker");
+const SERVER_DIR = embeddedPackageDir(CLIENT_DIR, "server");
+const SFU_DIR = embeddedPackageDir(CLIENT_DIR, "sfu");
+const WORKER_DIR = embeddedPackageDir(CLIENT_DIR, "image-worker");
 const OUTDIR = join(CLIENT_DIR, "build", "embedded-server");
 
 
