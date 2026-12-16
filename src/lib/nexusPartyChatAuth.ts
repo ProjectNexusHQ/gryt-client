@@ -1,4 +1,4 @@
-import { nexusPartyChatFrame } from "./nexusPartyChatLinks";
+import { nexusPartyChatFrame, nexusPartyChatNativeHost } from "./nexusPartyChatLinks";
 
 const oidcRoot = "https://auth.gryt.chat/realms/gryt/protocol/openid-connect/";
 const endpoints = new Map([
@@ -59,7 +59,17 @@ export function fetchGrytAuth(input: RequestInfo | URL, init?: RequestInit): Pro
     }, 10_000);
     window.addEventListener("message", reply);
     signal?.addEventListener("abort", abort, { once: true });
-    parent.postMessage({ type: "nexus-os:party-chat:auth", endpoint, id, body: body.toString() },
-      frameOrigin === "null" ? "*" : frameOrigin!);
+    const request = { type: "nexus-os:party-chat:auth", endpoint, id, body: body.toString() };
+    const native = nexusPartyChatNativeHost();
+    if (native) {
+      try {
+        native.postMessage(JSON.stringify(request));
+      } catch {
+        cleanup();
+        reject(new Error("Nexus OS could not start sign-in. Reopen Party Chat and try again."));
+      }
+    } else {
+      parent.postMessage(request, frameOrigin === "null" ? "*" : frameOrigin!);
+    }
   });
 }
