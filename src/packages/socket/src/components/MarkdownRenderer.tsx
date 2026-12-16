@@ -1,4 +1,4 @@
-import { Tooltip } from "@gryt/ui";
+import { Tooltip, UnicodeEmoji } from "@gryt/ui";
 import { cloneElement, isValidElement, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
@@ -6,11 +6,12 @@ import rehypeHighlight from "rehype-highlight";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 
-import { getServerAccessToken, getServerHttpBase, useTheme } from "@/common";
+import { getExternalEmojiUrl, getServerAccessToken, getServerHttpBase, useTheme } from "@/common";
 import { nameTagsFor } from "@/lib/nameTags";
 
 import { PiCheck, PiCopyFill } from "../../../../lib/icons";
 import { openPartyChatLink } from "../../../../lib/nexusPartyChatLinks";
+import { remarkUnicodeEmoji } from "../utils/emojiPack";
 import { useExternalEmojisAllowed } from "../utils/externalEmojiPolicy";
 import { type CustomEmojiEntry, MISSING_EMOJI_SRC, preprocessCustomEmojis, preprocessSmileys, remarkEmoji } from "../utils/remarkEmoji";
 import { createRemarkMention } from "../utils/remarkMention";
@@ -312,6 +313,8 @@ const components: Components = {
   // A block rather than <br>, which takes no margin: the gap is in style.css under `.md-br`.
   br: () => <span className="md-br" />,
   span: ({ className, children, ...props }) => {
+    const unicode = (props as Record<string, unknown>)["data-emoji"];
+    if (className === "u-emoji" && typeof unicode === "string") return <UnicodeEmoji emoji={unicode} />;
     const mentionId = (props as Record<string, unknown>)["data-mention-id"];
     if (className === "chat-mention" && typeof mentionId === "string") {
       return (
@@ -404,7 +407,7 @@ const components: Components = {
   ),
 };
 
-const baseRemarkPlugins = [remarkGfm, remarkBreaks, remarkEmoji];
+const baseRemarkPlugins = [remarkGfm, remarkBreaks, remarkEmoji, remarkUnicodeEmoji];
 const rehypePlugins = [rehypeHighlight];
 
 export const MarkdownRenderer = memo(({
@@ -502,7 +505,7 @@ export const MarkdownRenderer = memo(({
           return (
             <Tooltip title={emojiId}>
               <img
-                src={src}
+                src={local || !serverHost ? src : getExternalEmojiUrl(serverHost, src)}
                 alt={alt || ""}
                 className="inline-emoji"
                 style={{
@@ -541,6 +544,7 @@ export const MarkdownRenderer = memo(({
       },
       span: ({ className, children, ...props }) => {
         const data = props as Record<string, unknown>;
+        if (className === "u-emoji" && typeof data["data-emoji"] === "string") return <UnicodeEmoji emoji={data["data-emoji"]} />;
         if (className === "chat-channel" && typeof data["data-channel-id"] === "string") {
           const host = data["data-channel-host"];
           return <ChannelMention channelId={data["data-channel-id"]} host={typeof host === "string" && host ? host : null} />;
